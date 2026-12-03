@@ -1,7 +1,7 @@
 # 科目三路考驾驶舱
 
 - [网页版](https://meandyson66.github.io/ke3-trainer/simulator/)
-- [Android APK 发布页](https://github.com/meandyson66/ke3-trainer/releases/tag/simulator-v1.0.0)
+- [Android APK 发布页](https://github.com/meandyson66/ke3-trainer/releases/latest)
 
 网页版和 Android 11 及以上版本的 APK 均可播放在线教学原片。也可以用顶部「踩点」选择本机视频或导入练习包。APK 自带驾驶舱，可离线使用本机视频。
 
