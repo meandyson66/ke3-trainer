@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101317">
+  <meta name="description" content="科目三手动挡驾驶模拟，观看教学原片并在驾驶舱内完成同步操作。">
+  <title>科目三模拟</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23182725'/%3E%3Ccircle cx='32' cy='32' r='17' fill='none' stroke='%2389e2b3' stroke-width='4'/%3E%3Cpath d='M16 29h32M32 31v17' stroke='%2389e2b3' stroke-width='4'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="simulator.css">
+  <link rel="stylesheet" href="course-editor.css">
+  <script src="cues.js" defer></script>
+  <script src="course-storage.js" defer></script>
+  <script src="simulator.js" defer></script>
+  <script src="light-dial.js" defer></script>
+  <script src="course-editor.js" defer></script>
+</head>
+<body>
+  <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M12 7a4 4 0 0 0-4-4H3v16h5a4 4 0 0 1 4 2 4 4 0 0 1 4-2h5V3h-5a4 4 0 0 0-4 4zm0 0v14M6 8h2m-2 4h2m8-4h2m-2 4h2"/></symbol>
+    <symbol id="i-sound" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 9a4 4 0 0 1 0 6m3-9a8 8 0 0 1 0 12"/></symbol>
+    <symbol id="i-mute" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zm13 1 5 5m0-5-5 5"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="m9 5 11 7-11 7z" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path d="M9 5v14m6-14v14" stroke-width="3"/></symbol>
+    <symbol id="i-reset" viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 2 6m-2-10v5h5"/></symbol>
+    <symbol id="i-cross" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="i-hazard" viewBox="0 0 24 24"><path d="M12 3 22 20H2zm0 6 5 8H7z"/></symbol>
+    <symbol id="i-high-beam" viewBox="0 0 24 24"><path d="M15 5h5v14h-5a7 7 0 0 1 0-14ZM2 6h6M2 10h5M2 14h5M2 18h6"/></symbol>
+    <symbol id="i-parking-lights" viewBox="0 0 24 24"><path d="M10 7v10c-2.5 0-4-2-4-5s1.5-5 4-5Zm4 0v10c2.5 0 4-2 4-5s-1.5-5-4-5ZM2 8l2 1m-2 3h2m-2 4 2-1m18-7-2 1m2 3h-2m2 4-2-1"/></symbol>
+    <symbol id="i-low-beam" viewBox="0 0 24 24"><path d="M15 5h5v14h-5a7 7 0 0 1 0-14ZM2 9l6-3m-6 7 5-2.5m-5 6.5 5-2.5m-5 6.5 6-3"/></symbol>
+    <symbol id="i-direction-left" viewBox="0 0 24 24"><path d="M2 12 11 4v5h10v6H11v5z" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-direction-right" viewBox="0 0 24 24"><path d="M22 12 13 4v5H3v6h10v5z" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-parking-brake" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.5"/><path d="M4 5a11 11 0 0 0 0 14m16-14a11 11 0 0 1 0 14M10.5 15V9h2a1.5 1.5 0 0 1 0 3h-2"/></symbol>
+    <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4.5"/><path d="m11 12 8-8 2 2-2 2 1 1-2 2-1-1"/></symbol>
+    <symbol id="i-belt" viewBox="0 0 24 24"><circle cx="10" cy="5" r="2"/><path d="M8 9c-2 1-3 4-3 7m6-8c2 1 3 4 4 7l3 4m-9-3h5m-9 1h7l3 4m4-16L7 21"/></symbol>
+    <symbol id="i-left" viewBox="0 0 24 24"><path d="M19 12H5m7-7-7 7 7 7"/></symbol>
+    <symbol id="i-right" viewBox="0 0 24 24"><path d="M5 12h14m-7-7 7 7-7 7"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3 22 20H2zm0 6v4m0 3h.01"/></symbol>
+    <symbol id="i-screen" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m10 9 5 3-5 3z"/></symbol>
+    <symbol id="i-edit-cues" viewBox="0 0 24 24"><path d="M13 5H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-5m-8 1 1-4 6-6 3 3-6 6zM7 10h3m-3 5h3"/></symbol>
+  </svg>
+
+  <div class="app" id="sim" data-phase="ready">
+    <header class="app-header">
+      <div class="app-toolbar" role="group" aria-label="练习控制">
+        <span class="app-status" id="cue-status" role="status">准备就绪</span>
+        <div class="lesson-progress">
+          <span id="cue-progress">0/0</span>
+          <span class="mistakes"><svg role="img" aria-label="错误次数"><use href="#i-alert"/></svg><span aria-hidden="true">错误</span><strong id="error-count">0</strong></span>
+        </div>
+        <button id="primary-action" type="button"><svg class="primary-play" aria-hidden="true"><use href="#i-play"/></svg><svg class="primary-pause" aria-hidden="true"><use href="#i-pause"/></svg><svg class="primary-retry" aria-hidden="true"><use href="#i-reset"/></svg><span id="primary-label">开始训练</span></button>
+        <button id="restart-action" type="button" aria-label="重新练习" title="重新练习"><svg aria-hidden="true"><use href="#i-reset"/></svg></button>
+        <button id="course-action" type="button" title="踩点与换视频" aria-label="踩点与换视频" aria-controls="course-panel" aria-expanded="false"><svg aria-hidden="true"><use href="#i-edit-cues"/></svg><span>踩点</span></button>
+        <button id="help-action" type="button" title="操作指南" aria-label="操作指南"><svg aria-hidden="true"><use href="#i-book"/></svg><span>操作指南</span></button>
+      </div>
+      <div class="cue-content" role="status" aria-atomic="true">
+        <p id="cue-title"></p>
+        <p id="cue-detail"></p>
+      </div>
+    </header>
+
+    <main class="workspace" aria-label="科目三驾驶模拟">
+      <section class="windshield" aria-label="挡风玻璃与教学视频">
+        <div class="windshield-opening">
+          <video id="lesson-video" src="https://media.githubusercontent.com/media/meandyson66/ke3-trainer/main/media/subject3.mp4" poster="assets/road-poster.jpg" preload="metadata" playsinline webkit-playsinline disablepictureinpicture aria-label="驾考科目三教学原片"></video>
+        </div>
+        <div class="windshield-top">
+          <span class="source-chip"><svg><use href="#i-screen"/></svg>教学原片</span>
+          <button id="mute-action" class="sound-button" type="button" title="静音 / 开启声音" aria-label="静音" aria-pressed="false"><svg class="sound-on"><use href="#i-sound"/></svg><svg class="sound-off"><use href="#i-mute"/></svg></button>
+        </div>
+        <div class="video-footer">
+          <div class="times"><span id="time-current">00:00</span><span class="time-divider">/</span><span id="time-total">--:--</span></div>
+          <div class="timeline" aria-hidden="true"><div id="timeline-fill"></div></div>
+        </div>
+      </section>
+
+      <section id="course-panel" hidden aria-label="视频踩点"></section>
+
+      <section class="cockpit" aria-label="汽车驾驶舱">
+        <div class="dashboard" aria-label="方向盘与仪表">
+          <div class="dashboard-surface"></div>
+          <div class="instrument" aria-label="车辆仪表">
+            <div class="instrument-box">
+              <div class="gauge gauge-rpm">
+                <svg viewBox="0 0 100 92" aria-hidden="true">
+                  <circle class="dial-bezel" cx="50" cy="46" r="44"/>
+                  <path class="dial-track" d="M15.4 66A40 40 0 1 1 84.6 66"/>
+                  <path class="dial-ticks" d="M16.2 65.5 20.6 63 M11 46 16 46 M16.2 26.5 20.6 29 M30.5 12.2 33 16.6 M50 7 50 12 M69.5 12.2 67 16.6 M83.8 26.5 79.4 29 M89 46 84 46 M83.8 65.5 79.4 63"/>
+                  <path class="dial-minor" d="M12.3 56.1 14.3 55.6 M12.3 35.9 14.3 36.4 M22.4 18.4 23.8 19.8 M39.9 8.3 40.4 10.3 M60.1 8.3 59.6 10.3 M77.6 18.4 76.2 19.8 M87.7 35.9 85.7 36.4 M87.7 56.1 85.7 55.6"/>
+                  <path class="dial-redline" d="M87.7 35.9A39 39 0 0 1 83.8 65.5"/>
+                  <g class="dial-scale"><text x="26" y="60">0</text><text x="26" y="32">2</text><text x="50" y="18">4</text><text x="74" y="32">6</text><text x="74" y="60">8</text></g>
+                  <path class="dial-needle" id="rpm-needle" d="M50 49V12"/>
+                  <circle class="dial-hub" cx="50" cy="46" r="3"/>
+                </svg>
+                <div class="gauge-read"><strong id="rpm-value">0</strong><small>r/min</small></div>
+              </div>
+              <div class="vehicle-status">
+                <div class="cluster-turns" role="group" aria-label="转向指示">
+                  <svg class="cluster-indicator cluster-turn" id="left-indicator" role="img" data-label="左转向灯"><use href="#i-direction-left"/></svg>
+                  <svg class="cluster-indicator cluster-turn" id="right-indicator" role="img" data-label="右转向灯"><use href="#i-direction-right"/></svg>
+                </div>
+                <div class="cluster-gear"><strong id="gear-value">N</strong><svg class="cluster-indicator" id="parking-indicator" role="img" data-label="驻车制动"><use href="#i-parking-brake"/></svg></div>
+                <div class="cluster-lamps" role="group" aria-label="灯光指示">
+                  <svg class="cluster-indicator" id="position-light-indicator" role="img" data-label="示廓灯"><use href="#i-parking-lights"/></svg>
+                  <svg class="cluster-indicator" id="low-beam-indicator" role="img" data-label="近光灯"><use href="#i-low-beam"/></svg>
+                  <svg class="cluster-indicator" id="high-beam-indicator" role="img" data-label="远光灯"><use href="#i-high-beam"/></svg>
+                </div>
+              </div>
+              <div class="gauge gauge-speed">
+                <svg viewBox="0 0 100 92" aria-hidden="true">
+                  <circle class="dial-bezel" cx="50" cy="46" r="44"/>
+                  <path class="dial-track" d="M15.4 66A40 40 0 1 1 84.6 66"/>
+                  <path class="dial-ticks" d="M16.2 65.5 20.6 63 M11.4 51.6 16.3 50.8 M12.1 36.8 17 38 M18.2 23.4 22.3 26.3 M28.9 13.2 31.6 17.4 M42.6 7.7 43.6 12.6 M57.4 7.7 56.4 12.6 M71.1 13.2 68.4 17.4 M81.8 23.4 77.7 26.3 M87.9 36.8 83 38 M88.6 51.6 83.7 50.8 M83.8 65.5 79.4 63"/>
+                  <path class="dial-minor" d="M13.1 58.8 15 58.1 M11 44.1 13 44.2 M14.5 29.8 16.3 30.6 M23.1 17.8 24.5 19.2 M35.5 9.8 36.2 11.7 M50 7 50 9 M64.5 9.8 63.8 11.7 M76.9 17.8 75.5 19.2 M85.5 29.8 83.7 30.6 M89 44.1 87 44.2 M86.9 58.8 85 58.1"/>
+                  <g class="dial-scale"><text x="26" y="60">0</text><text x="23" y="39">40</text><text x="35" y="22">80</text><text x="55" y="18">120</text><text x="73" y="30">160</text><text x="78" y="50">200</text></g>
+                  <path class="dial-needle" id="speed-needle" d="M50 49V12"/>
+                  <circle class="dial-hub" cx="50" cy="46" r="3"/>
+                </svg>
+                <div class="gauge-read"><strong id="speed-value">0</strong><small>km/h</small></div>
+              </div>
+            </div>
+          </div>
+          <div class="wheel-position">
+            <div class="wheel-axis" id="wheel" role="group" aria-label="方向盘，拖动转向" tabindex="0">
+              <div class="wheel-art"></div>
+              <button type="button" data-action="horn:press" class="horn" aria-label="按喇叭" title="按喇叭"></button>
+            </div>
+            <div class="steering-key"><button class="switch steering-center" type="button" data-action="wheel:center" aria-label="方向盘回正"><span id="steering-value">0°</span></button></div>
+          </div>
+          <div class="column-controls">
+            <div class="headlight-module" aria-label="车灯控制">
+              <div class="light-dial" data-light-dial role="group" aria-label="车灯挡位">
+                <button class="lamp-detent" type="button" data-action="lamp:off" aria-label="关闭灯光" title="关闭灯光">0</button>
+                <button class="lamp-detent" type="button" data-action="lamp:side" aria-label="示廓灯" title="示廓灯"><svg aria-hidden="true"><use href="#i-parking-lights"/></svg></button>
+                <button class="lamp-detent" type="button" data-action="lamp:low" aria-label="旋钮近光挡" title="旋钮近光挡"><svg aria-hidden="true"><use href="#i-low-beam"/></svg></button>
+                <button class="lamp-knob" type="button" data-light-knob aria-label="灯光旋钮"><span class="lamp-knob-grip" aria-hidden="true"></span></button>
+              </div>
+              <div class="beam-switches" aria-label="灯光拨杆">
+                <button class="switch" type="button" data-action="lamp:high" aria-label="远光灯" title="远光灯">远光</button>
+                <button class="switch" type="button" data-action="lamp:flash" aria-label="交替远近光" title="交替远近光">闪灯</button>
+                <button class="switch" type="button" data-action="lamp:low" aria-label="近光灯" title="近光灯">近光</button>
+              </div>
+            </div>
+            <div class="stalk" data-stalk aria-label="转向拨杆">
+              <button class="switch" type="button" data-action="signal:left" aria-label="左转向灯" title="左转向灯"><svg><use href="#i-left"/></svg></button>
+              <button class="switch" type="button" data-action="signal:right" aria-label="右转向灯" title="右转向灯"><svg><use href="#i-right"/></svg></button>
+            </div>
+          </div>
+          <div class="center-console">
+            <div class="vents" aria-hidden="true"><span></span><span></span></div>
+            <div class="console-buttons">
+              <button class="switch" type="button" data-action="belt:toggle" aria-label="系上或解开安全带" title="安全带"><svg><use href="#i-belt"/></svg><span>安全带</span></button>
+              <button class="switch" type="button" data-action="engine:toggle" aria-label="点火或熄火" title="点火或熄火"><svg><use href="#i-key"/></svg><span>点火</span></button>
+              <button class="switch hazard" type="button" data-action="hazard:toggle" aria-label="危险警示灯" title="危险警示灯" aria-pressed="false"><svg aria-hidden="true"><use href="#i-hazard"/></svg><span>双闪</span></button>
+            </div>
+            <div class="console-secondary" aria-label="车门与上车准备">
+              <button class="switch" type="button" data-action="door:toggle">车门</button>
+              <button class="switch" type="button" data-action="car:inspect" aria-label="绕车检查">绕车</button>
+              <button class="switch" type="button" data-action="seat:adjust" aria-label="调整座椅">座椅</button>
+            </div>
+          </div>
+        </div>
+        <div class="driver-controls">
+          <div class="pedal-zone">
+            <h2><span></span>踏板</h2>
+            <div class="pedals">
+              <button class="pedal pedal-clutch" type="button" data-pedal="clutch" aria-pressed="false"><span class="pedal-pad"></span><span class="pedal-name">离合</span></button>
+              <button class="pedal pedal-brake" type="button" data-pedal="brake"><span class="pedal-pad"></span><span class="pedal-name">刹车</span></button>
+              <button class="pedal pedal-throttle" type="button" data-pedal="throttle"><span class="pedal-pad"></span><span class="pedal-name">油门</span></button>
+            </div>
+          </div>
+          <div class="transmission-zone">
+            <div class="gear-zone"><h2><span></span>手动挡</h2>
+              <div class="gear-gate" aria-label="手动挡位">
+                <svg viewBox="0 0 120 72" preserveAspectRatio="none" aria-hidden="true"><path d="M20 13v46M60 13v46m40-46v46M20 36h80"/></svg>
+                <button class="gear-position" type="button" data-action="gear:1" aria-label="一挡">1</button><button class="gear-position" type="button" data-action="gear:3" aria-label="三挡">3</button><button class="gear-position" type="button" data-action="gear:5" aria-label="五挡">5</button>
+                <button id="gear-neutral" class="gear-position is-active" type="button" data-action="gear:N" aria-label="空挡">N</button>
+                <button class="gear-position" type="button" data-action="gear:2" aria-label="二挡">2</button><button class="gear-position" type="button" data-action="gear:4" aria-label="四挡">4</button><button class="gear-position" type="button" data-action="gear:R" aria-label="倒挡">R</button>
+              </div>
+            </div>
+            <div class="parking-zone"><h2>手刹</h2><button class="handbrake switch is-active" type="button" data-action="handbrake:toggle" aria-label="拉起或松开手刹"><span class="handbrake-knob">P</span><span class="handbrake-description">驻车</span></button></div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <dialog id="help-dialog" aria-labelledby="help-title">
+    <div class="dialog-header"><h2 id="help-title">操作指南</h2><button id="help-close" class="switch" type="button" aria-label="关闭操作指南"><svg><use href="#i-cross"/></svg></button></div>
+    <dl class="help-list">
+      <dt>跟随原片</dt><dd>按口令和屏幕提示完成整段训练。操作出错后可重试当前动作。</dd>
+      <dt>换考场视频</dt><dd>点顶部「踩点」选择本地视频。听完口令点录制区的「踩点」，直接在驾驶舱做一遍，再保存这个踩点。</dd>
+      <dt>车灯</dt><dd>转动踏板左上方的旋钮选择灯光。示廓和近光显示绿色照明符号，远光和闪灯点亮蓝色符号。打开双闪时，仪表两侧箭头和中控红三角同步闪烁。</dd>
+      <dt>离合、刹车和油门</dt><dd>按住踏板踩下，松手后踏板回位。按住离合向上拖可半抬，同时可以用另一指挂挡。</dd>
+      <dt>转向灯、挡位和手刹</dt><dd>用转向拨杆选择方向，转向灯 10 秒后自动回位。点击挡位挂挡，点击手刹切换驻车状态。</dd>
+      <dt>电脑键盘</dt><dd>Z / C 打转向灯。按住 Q 踩离合，F 半抬，S 刹车，G 加油。1–5、N、R 切换挡位。</dd>
+    </dl>
+  </dialog>
+</body>
+</html>
