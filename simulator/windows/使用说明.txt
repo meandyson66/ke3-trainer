@@ -1,0 +1,9 @@
+科目三模拟 · Windows 便携版
+
+把 ZIP 完整解压，再双击「科目三模拟.exe」。
+程序包含教学原片，离线也能练习。适用于安装了 Microsoft Edge WebView2 Runtime 的 Windows 10/11 64 位电脑。
+
+点「开始训练」跟随原声口令。点顶部「踩点」可制作新路线；保存后在视频左上角切换。
+路线库保存在当前 Windows 用户下。换电脑时，可在「换视频与更多」导出和导入练习包。
+
+WebView2 Runtime 官方下载：https://developer.microsoft.com/microsoft-edge/webview2/

@@ -2,8 +2,13 @@
 
 - [网页版](https://meandyson66.github.io/ke3-trainer/simulator/)
 - [Android APK 发布页](https://github.com/meandyson66/ke3-trainer/releases/latest)
+- [Windows 便携版](https://github.com/meandyson66/ke3-trainer/releases/download/windows-v1.0.9/ke3-simulator-windows-x64.zip)
 
 网页版和 Android 11 及以上版本的 APK 均可播放在线教学原片。也可以用顶部「踩点」选择本机视频或导入练习包。APK 自带驾驶舱，可离线使用本机视频。
+
+Windows 便携版内置原片。完整解压 ZIP，双击「科目三模拟.exe」。适用于安装了 Microsoft Edge WebView2 Runtime 的 Windows 10/11 64 位电脑。
+
+构建 Windows 版时，将原片放入 `assets/lesson.mp4`，下载微软官方 WebView2 NuGet 包，再运行 `windows/build.ps1 -WebView2Package <包路径>`。
 
 在 Windows 上双击 `打开电脑练习.cmd`，等待浏览器打开。练习和编辑时保持启动窗口运行。点击「开始训练」，听原片口令操作驾驶舱。每个踩点前后各 8 秒内完成的对应动作都算有效。答错或超时会暂停视频，点击「重试本步」会从当前踩点的有效时段开头继续。
 
