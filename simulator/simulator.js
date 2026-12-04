@@ -733,13 +733,18 @@
       if (pointer === event.pointerId) handlers.move?.(event);
     });
     const finish = (event, canceled) => {
-      if (pointer !== event.pointerId) return;
       pointer = null;
       handlers.end(event, canceled);
     };
-    target.addEventListener('pointerup', (event) => finish(event, false));
-    target.addEventListener('pointercancel', (event) => finish(event, true));
-    target.addEventListener('lostpointercapture', (event) => finish(event, true));
+    const endPointer = (event) => {
+      if (pointer === event.pointerId) finish(event, event.type !== 'pointerup');
+    };
+    target.addEventListener('pointerup', endPointer);
+    target.addEventListener('pointercancel', endPointer);
+    target.addEventListener('lostpointercapture', endPointer);
+    return (event) => {
+      if (pointer !== null) finish(event, true);
+    };
   }
 
   function bindPedals() {
@@ -747,7 +752,7 @@
       const name = pedal.dataset.pedal;
       let start;
       let position;
-      listenDrag(pedal, {
+      const cancel = listenDrag(pedal, {
         start: (event) => {
           start = event.clientY;
           position = 'press';
@@ -764,6 +769,7 @@
           operate(`${name}:release`, { passive: true, silent: canceled });
         },
       });
+      window.addEventListener('blur', cancel);
       pedal.addEventListener('click', (event) => {
         if (event.detail === 0) operate(`${name}:${vehicle[name] ? 'release' : 'press'}`);
       });
@@ -946,17 +952,17 @@
   }
 
   function tickMotion(dt) {
-    if (phase === 'paused' || phase === 'wrong') return;
     const { engine, handbrake, gear, clutch, brake, throttle, speed, rpm } = vehicle;
     const drive = engine && !handbrake && gear !== 'N' ? 1 - clutch : 0;
     const braking = handbrake ? 1 : brake;
+    const powered = drive > 0 && throttle > 0 && phase !== 'paused' && phase !== 'wrong';
     const target = (gearSpeedLimits[gear] || 0) * (.16 + throttle * .84) * drive;
-    const rollingDrag = .7 + speed * .035;
-    const engineBraking = drive * (1.2 + speed * .05);
-    const acceleration = drive > 0 && throttle > 0
-      ? (target - speed) * (.4 + throttle * .8)
-      : -(rollingDrag + engineBraking);
-    const nextSpeed = Math.max(0, speed + (acceleration * (1 - braking) - braking * (8 + speed * 2)) * dt);
+    const response = powered ? .4 + throttle * .8 : .2 + drive * .05;
+    const force = powered ? target * response : -(1 + drive * .5);
+    const damping = response * (1 - braking) + 2 * braking;
+    const equilibrium = (force * (1 - braking) - 8 * braking) / damping;
+    // Integrate the drag over elapsed time even when the WebView renders frames slowly.
+    const nextSpeed = Math.max(0, speed + (equilibrium - speed) * -Math.expm1(-damping * dt));
     const nextRpm = engine ? Math.max(820, 820 + throttle * 3400 + nextSpeed * 19 * drive) : 0;
     vehicle.speed = nextSpeed < .06 ? 0 : nextSpeed;
     vehicle.rpm += (nextRpm - rpm) * Math.min(1, dt * 7);
@@ -968,7 +974,7 @@
     checkVideoTime();
     const transientEnded = (until) => until > lastFrame && until <= now;
     if (expireSignal(now) || transientEnded(flashUntil) || transientEnded(hornUntil)) renderVehicle();
-    tickMotion(Math.min(.05, (now - lastFrame) / 1000));
+    tickMotion(Math.max(0, (now - lastFrame) / 1000));
     lastFrame = now;
     requestAnimationFrame(frame);
   }
