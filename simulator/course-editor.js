@@ -28,6 +28,7 @@
         <button id="course-store" class="course-accent" type="submit">保存</button>
         <button id="course-cancel-save" type="button">返回</button>
       </div>
+      <p id="course-copy-note" hidden>使用新名称会另存一条路线。</p>
     </form>
     <p id="course-status" role="status">听到口令，直接操作驾驶舱</p>
     <details id="course-tools">
@@ -55,6 +56,8 @@
   };
   const recordHint = '听到口令，直接操作驾驶舱';
   const actionGroupGap = 1.5;
+  const newCourseId = () => globalThis.crypto?.randomUUID?.() ??
+    `course-${Date.now()}-${Math.random().toString(36).slice(2)}`;
   const time = (seconds) => {
     const ticks = Math.round(Math.max(0, Number.isFinite(seconds) ? seconds : 0) * 100);
     const minutes = Math.floor(ticks / 6000);
@@ -111,7 +114,7 @@
     const source = file ? storage.sourceFor(file) : null;
     const title = source ? source.name.replace(/\.[^.]+$/, '').slice(0, 80) || '自定义考场' : '汤泉考场 4 号线 · 自定义';
     state.draft = course ?? {
-      id: globalThis.crypto?.randomUUID?.() ?? `course-${Date.now()}-${Math.random().toString(36).slice(2)}`,
+      id: newCourseId(),
       title, duration, source, cues: [], initial: initialVehicle,
     };
     state.file = file;
@@ -376,6 +379,7 @@
   }));
   get('save').addEventListener('click', () => {
     video.pause();
+    get('copy-note').hidden = ![...get('saved').options].some(({ value }) => value === state.draft.id);
     get('save-form').hidden = false;
     get('name').focus();
     get('name').select();
@@ -391,15 +395,18 @@
       get('name').reportValidity();
       return;
     }
+    navigator.storage?.persist?.().catch(() => {});
     run(async () => {
       const { course, file } = await courseWithVideo();
+      const saved = (await storage.list()).find(({ id }) => id === course.id);
+      if (saved && saved.title !== course.title) course.id = newCourseId();
       const result = await storage.save(course, file);
       state.mode = 'custom';
       resetDraft(result.file, result.course.duration, result.course);
       player.useCustom(result.course, result.file);
       hideEditor(false);
       if (!result.persisted) {
-        report('课程已载入当前页面。本机存储不足，可在「踩点」导出练习包。');
+        report('本机存储空间不足或不可用，此路线仅在当前页面保留。可在「踩点」导出练习包。');
       }
     }, '正在保存课程…');
   });

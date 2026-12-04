@@ -227,7 +227,10 @@
         transaction.onabort = () => reject(transaction.error);
         try {
           const result = operation(transaction);
-          transaction.oncomplete = () => resolve(result());
+          transaction.oncomplete = () => {
+            try { resolve(result()); }
+            catch (error) { reject(error); }
+          };
         } catch (error) {
           transaction.abort();
           reject(error);
@@ -238,23 +241,73 @@
     }
   }
 
+  // Older courses store their video directly under the course ID.
+  const videoKeyFor = (record) => record.videoKey ?? record.course.id;
+
+  async function storedCourses() {
+    return await useDatabase(['courses'], 'readonly', (transaction) => {
+      const request = transaction.objectStore('courses').getAll();
+      return () => request.result;
+    }) ?? [];
+  }
+
+  async function sameVideo(first, second) {
+    if (!second || first.size !== second.size) return false;
+    const chunkSize = 2 * 1024 * 1024;
+    for (let offset = 0; offset < first.size; offset += chunkSize) {
+      const chunks = await Promise.all([first, second].map((file) =>
+        file.slice(offset, offset + chunkSize).arrayBuffer()));
+      const [left, right] = chunks.map((chunk) => new Uint8Array(chunk));
+      if (!left.every((byte, index) => byte === right[index])) return false;
+    }
+    return true;
+  }
+
+  async function reusableVideoKey(course, file) {
+    const records = await storedCourses();
+    const candidates = records.filter(({ course: saved }) =>
+      saved.source?.size === course.source.size && saved.source.fingerprint === course.source.fingerprint);
+    for (const key of new Set(candidates.map(videoKeyFor))) {
+      const stored = await useDatabase(['videos'], 'readonly', (transaction) => {
+        const request = transaction.objectStore('videos').get(key);
+        return () => request.result;
+      });
+      if (await sameVideo(file, stored)) return key;
+    }
+    return null;
+  }
+
+  function deleteUnusedVideo(courses, videos, key) {
+    const request = courses.getAll();
+    request.onsuccess = () => {
+      if (!request.result.some((record) => videoKeyFor(record) === key)) videos.delete(key);
+    };
+  }
+
   async function get(id) {
     if (removedCourses.has(id)) return null;
     const cached = sessionCourses.get(id);
     if (cached) return { course: cached.course, file: cached.file, persisted: false };
     return useDatabase(['courses', 'videos'], 'readonly', (transaction) => {
       const record = transaction.objectStore('courses').get(id);
-      const video = transaction.objectStore('videos').get(id);
-      return () => record.result ? { course: validate(record.result.course), file: video.result ?? null, persisted: true } : null;
+      let video;
+      record.onsuccess = () => {
+        if (record.result) video = transaction.objectStore('videos').get(videoKeyFor(record.result));
+      };
+      return () => {
+        if (!record.result) return null;
+        const course = validate(record.result.course);
+        const stored = video?.result;
+        const file = stored && (stored.name === course.source.name ? stored :
+          new File([stored], course.source.name, { type: course.source.type || stored.type }));
+        return { course, file: file ?? null, persisted: true };
+      };
     });
   }
 
   async function list() {
-    const disk = await useDatabase(['courses'], 'readonly', (transaction) => {
-      const request = transaction.objectStore('courses').getAll();
-      return () => request.result;
-    });
-    const merged = new Map((disk ?? []).map((entry) => [entry.course.id, entry]));
+    const disk = await storedCourses();
+    const merged = new Map(disk.map((entry) => [entry.course.id, entry]));
     for (const id of removedCourses) merged.delete(id);
     for (const [id, entry] of sessionCourses) merged.set(id, entry);
     return [...merged.values()].sort((first, second) => second.updatedAt - first.updatedAt).map((entry) => entry.course);
@@ -291,10 +344,23 @@
   async function save(draft, file) {
     const course = await withMatchingFile(draft, file);
     const { id } = course;
-    const record = { course, updatedAt: Date.now() };
+    const reusedKey = await reusableVideoKey(course, file).catch(() => null);
+    const videoKey = reusedKey ?? `video:${globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random()}`}`;
+    const record = { course, videoKey, updatedAt: Date.now() };
     const persisted = !!await useDatabase(['courses', 'videos', 'settings'], 'readwrite', (transaction) => {
-      transaction.objectStore('courses').put(record);
-      transaction.objectStore('videos').put(file, id);
+      const courses = transaction.objectStore('courses');
+      const videos = transaction.objectStore('videos');
+      const previous = courses.get(id);
+      const existingVideo = videos.getKey(videoKey);
+      existingVideo.onsuccess = () => {
+        if (existingVideo.result === undefined) videos.put(file, videoKey);
+      };
+      courses.put(record);
+      previous.onsuccess = () => {
+        if (!previous.result) return;
+        const previousKey = videoKeyFor(previous.result);
+        if (previousKey !== videoKey) deleteUnusedVideo(courses, videos, previousKey);
+      };
       transaction.objectStore('settings').put(id, 'active');
       return () => true;
     });
@@ -309,8 +375,13 @@
     if (await activeId() === id) sessionActive = null;
     sessionCourses.delete(id);
     const persisted = !!await useDatabase(['courses', 'videos', 'settings'], 'readwrite', (transaction) => {
-      transaction.objectStore('courses').delete(id);
-      transaction.objectStore('videos').delete(id);
+      const courses = transaction.objectStore('courses');
+      const videos = transaction.objectStore('videos');
+      const previous = courses.get(id);
+      courses.delete(id);
+      previous.onsuccess = () => {
+        if (previous.result) deleteUnusedVideo(courses, videos, videoKeyFor(previous.result));
+      };
       const settings = transaction.objectStore('settings');
       const active = settings.get('active');
       active.onsuccess = () => { if (active.result === id) settings.delete('active'); };
