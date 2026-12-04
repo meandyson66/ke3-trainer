@@ -62,6 +62,8 @@ svg { width: 1.25em; height: 1.25em; fill: none; stroke: currentColor; stroke-wi
 .cue-content p:empty { display: none; }
 .cue-content p { display: inline; margin: 0; }
 #cue-title { color: var(--text); font-weight: 780; }
+#cue-countdown { color: var(--cue); font-weight: 750; font-variant-numeric: tabular-nums; white-space: nowrap; }
+#cue-countdown:empty { display: none; }
 .primary-pause, .primary-retry, [data-phase="playing"] .primary-play, [data-phase="answer"] .primary-play, [data-phase="wrong"] .primary-play { display: none; }
 [data-phase="playing"] .primary-pause, [data-phase="answer"] .primary-pause, [data-phase="wrong"] .primary-retry { display: initial; }
 [data-phase="answer"] { --cue: #f7cd83; }

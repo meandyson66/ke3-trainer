@@ -39,6 +39,7 @@
   };
   const gearSpeedLimits = { R: 13, 1: 25, 2: 45, 3: 68, 4: 95, 5: 120 };
   const signalDuration = 10_000;
+  const reactionTime = 5_000;
   const controlButtons = [...document.querySelectorAll('[data-action]')];
   const wheel = element('wheel');
   const pedals = [...document.querySelectorAll('[data-pedal]')];
@@ -52,6 +53,8 @@
   let failure = '';
   let passed = '';
   let cueOpen = false;
+  let answerDeadline = 0;
+  let answerTimeLeft = reactionTime;
   let cueVehicle = null;
   let vehicle = newVehicle();
   let resumePhase = 'playing';
@@ -100,7 +103,7 @@
     } else if (phase === 'answer') {
       title = cue.prompt;
       detail = cueHint(cue);
-      primary = cue.by === undefined ? '等待操作' : '暂停训练';
+      primary = '暂停训练';
     } else if (phase === 'paused') {
       title = cueOpen ? cue.prompt : '';
       detail = cueOpen ? cueHint(cue) : '';
@@ -121,14 +124,21 @@
     setText('cue-status', phaseLabels[phase]);
     setText('cue-title', title);
     setText('cue-detail', detail);
+    renderCountdown(performance.now());
     setText('cue-progress', `${cueIndex}/${lesson?.cues?.length ?? 0}`);
     setText('error-count', `${errors}`);
     setText('primary-label', primary);
     const primaryButton = element('primary-action');
-    primaryButton.disabled = Boolean(editor) || !lesson || phase === 'loading' || (phase === 'answer' && cue?.by === undefined);
+    primaryButton.disabled = Boolean(editor) || !lesson || phase === 'loading';
     primaryButton.setAttribute('aria-label', primary);
     renderTimeline();
     renderVehicle();
+  }
+
+  function renderCountdown(now) {
+    const remaining = phase === 'answer' ? Math.max(0, answerDeadline - now) : answerTimeLeft;
+    const visible = phase === 'answer' || (phase === 'paused' && cueOpen);
+    setText('cue-countdown', visible ? `剩余 ${Math.ceil(remaining / 1000)} 秒` : '');
   }
 
   function cueHint(cue) {
@@ -239,6 +249,7 @@
     video.play().catch((error) => {
       if (attempt !== playAttempt) return;
       if (error.name === 'NotAllowedError' && !video.error) {
+        if (nextPhase === 'answer') { pauseTraining(); return; }
         resumePhase = nextPhase === 'loading' ? 'playing' : nextPhase;
         phase = 'paused';
         render();
@@ -468,7 +479,8 @@
     if (phase === 'loading') {
       startWhenLoaded = false;
       phase = 'ready';
-    } else if (phase === 'playing' || (phase === 'answer' && !video.paused)) {
+    } else if (phase === 'playing' || phase === 'answer') {
+      if (phase === 'answer') answerTimeLeft = Math.max(0, answerDeadline - performance.now());
       resumePhase = phase;
       phase = 'paused';
     } else return;
@@ -476,11 +488,17 @@
     render();
   }
 
+  function cueHoldsVideo(cue) {
+    const nextBoundary = lesson.cues[cueIndex + 1]?.at ?? lessonEnd();
+    return cue.by === undefined || cue.at + reactionTime / 1000 >= nextBoundary;
+  }
+
   function openCue(cue) {
     cueOpen = true;
     cueVehicle = { ...vehicle };
     phase = 'answer';
-    if (cue.by === undefined) {
+    answerDeadline = performance.now() + reactionTime;
+    if (cueHoldsVideo(cue)) {
       pauseMedia();
       seek(cue.at);
     }
@@ -488,14 +506,19 @@
   }
 
   function checkVideoTime() {
-    if (phase !== 'playing' && phase !== 'answer') return;
+    if (phase === 'answer') {
+      const now = performance.now();
+      if (now >= answerDeadline) failCue('5 秒内未完成操作。');
+      else renderCountdown(now);
+      return;
+    }
+    if (phase !== 'playing') return;
     if (!lesson || !video.readyState || startWhenLoaded) return;
     const cue = getCue();
     const time = video.currentTime;
     const end = lessonEnd();
-    if (cue && !cueOpen && time >= cue.at) openCue(cue);
-    if (cueOpen && cue.by !== undefined && (time > cue.by || time >= end || video.ended)) {
-      failCue('操作超时。', Math.min(cue.by, end));
+    if (cue && time >= cue.at) {
+      openCue(cue);
       return;
     }
     if (!cue && (time >= end || video.ended)) {
@@ -506,9 +529,8 @@
     }
   }
 
-  function failCue(message, boundary) {
+  function failCue(message) {
     pauseMedia();
-    if (boundary !== undefined) seek(boundary);
     failure = message;
     phase = 'wrong';
     errors += 1;
@@ -524,7 +546,13 @@
     failure = '';
     flashUntil = hornUntil = 0;
     seek(cue.at);
-    if (cue.by === undefined) {
+    answerTimeLeft = reactionTime;
+    resumeAnswer(cue);
+  }
+
+  function resumeAnswer(cue) {
+    answerDeadline = performance.now() + answerTimeLeft;
+    if (cueHoldsVideo(cue)) {
       phase = 'answer';
       render();
     } else playMedia('answer');
@@ -658,7 +686,7 @@
       render();
       return;
     }
-    const wasWaiting = getCue().by === undefined;
+    const wasWaiting = cueHoldsVideo(getCue());
     passed = '操作正确，继续听下一条口令。';
     actionIndex = 0;
     cueIndex += 1;
@@ -676,7 +704,10 @@
     switch (phase) {
       case 'ready': startTraining(); break;
       case 'playing': case 'answer': pauseTraining(); break;
-      case 'paused': playMedia(resumePhase); break;
+      case 'paused':
+        if (resumePhase === 'answer') resumeAnswer(getCue());
+        else playMedia(resumePhase);
+        break;
       case 'wrong': retryCue(); break;
       case 'complete': resetTraining(true); break;
       case 'error':
