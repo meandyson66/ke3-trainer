@@ -39,7 +39,7 @@
   };
   const gearSpeedLimits = { R: 13, 1: 25, 2: 45, 3: 68, 4: 95, 5: 120 };
   const signalDuration = 10_000;
-  const reactionTime = 5_000;
+  const cueTolerance = 8;
   const controlButtons = [...document.querySelectorAll('[data-action]')];
   const wheel = element('wheel');
   const pedals = [...document.querySelectorAll('[data-pedal]')];
@@ -53,8 +53,8 @@
   let failure = '';
   let passed = '';
   let cueOpen = false;
-  let answerDeadline = 0;
-  let answerTimeLeft = reactionTime;
+  let tailStarted = null;
+  let tailElapsed = 0;
   let cueVehicle = null;
   let vehicle = newVehicle();
   let resumePhase = 'playing';
@@ -124,7 +124,6 @@
     setText('cue-status', phaseLabels[phase]);
     setText('cue-title', title);
     setText('cue-detail', detail);
-    renderCountdown(performance.now());
     setText('cue-progress', `${cueIndex}/${lesson?.cues?.length ?? 0}`);
     setText('error-count', `${errors}`);
     setText('primary-label', primary);
@@ -133,12 +132,6 @@
     primaryButton.setAttribute('aria-label', primary);
     renderTimeline();
     renderVehicle();
-  }
-
-  function renderCountdown(now) {
-    const remaining = phase === 'answer' ? Math.max(0, answerDeadline - now) : answerTimeLeft;
-    const visible = phase === 'answer' || (phase === 'paused' && cueOpen);
-    setText('cue-countdown', visible ? `剩余 ${Math.ceil(remaining / 1000)} 秒` : '');
   }
 
   function cueHint(cue) {
@@ -272,6 +265,8 @@
     passed = '';
     cueOpen = false;
     cueVehicle = null;
+    tailStarted = null;
+    tailElapsed = 0;
     startWhenLoaded = false;
     restoredTime = null;
     vehicle = newVehicle(lesson.initial);
@@ -480,7 +475,10 @@
       startWhenLoaded = false;
       phase = 'ready';
     } else if (phase === 'playing' || phase === 'answer') {
-      if (phase === 'answer') answerTimeLeft = Math.max(0, answerDeadline - performance.now());
+      if (tailStarted !== null) {
+        tailElapsed += (performance.now() - tailStarted) / 1000;
+        tailStarted = null;
+      }
       resumePhase = phase;
       phase = 'paused';
     } else return;
@@ -488,40 +486,40 @@
     render();
   }
 
-  function cueHoldsVideo(cue) {
-    const nextBoundary = lesson.cues[cueIndex + 1]?.at ?? lessonEnd();
-    return cue.by === undefined || cue.at + reactionTime / 1000 >= nextBoundary;
+  function cueWindowStart(cue) {
+    return Math.max(lessonStart(), cue.at - cueTolerance);
   }
 
-  function openCue(cue) {
+  function openCue() {
     cueOpen = true;
     cueVehicle = { ...vehicle };
     phase = 'answer';
-    answerDeadline = performance.now() + reactionTime;
-    if (cueHoldsVideo(cue)) {
-      pauseMedia();
-      seek(cue.at);
-    }
     render();
   }
 
   function checkVideoTime() {
-    if (phase === 'answer') {
-      const now = performance.now();
-      if (now >= answerDeadline) failCue('5 秒内未完成操作。');
-      else renderCountdown(now);
-      return;
-    }
-    if (phase !== 'playing') return;
+    if (phase !== 'playing' && phase !== 'answer') return;
     if (!lesson || !video.readyState || startWhenLoaded) return;
     const cue = getCue();
     const time = video.currentTime;
     const end = lessonEnd();
-    if (cue && time >= cue.at) {
-      openCue(cue);
+    const atEnd = time >= end || video.ended;
+    if (cue && time >= cueWindowStart(cue)) {
+      if (!cueOpen) openCue();
+      let elapsed = time;
+      if (atEnd) {
+        if (!video.paused) {
+          pauseMedia();
+          seek(end);
+        }
+        const now = performance.now();
+        tailStarted ??= now;
+        elapsed = end + tailElapsed + (now - tailStarted) / 1000;
+      }
+      if (elapsed > cue.at + cueTolerance) failCue('操作超时，请重试本步。');
       return;
     }
-    if (!cue && (time >= end || video.ended)) {
+    if (!cue && atEnd) {
       pauseMedia();
       if (time > end) seek(end);
       phase = 'complete';
@@ -545,14 +543,14 @@
     actionIndex = 0;
     failure = '';
     flashUntil = hornUntil = 0;
-    seek(cue.at);
-    answerTimeLeft = reactionTime;
-    resumeAnswer(cue);
+    tailStarted = null;
+    tailElapsed = 0;
+    seek(cueWindowStart(cue));
+    playMedia('answer');
   }
 
-  function resumeAnswer(cue) {
-    answerDeadline = performance.now() + answerTimeLeft;
-    if (cueHoldsVideo(cue)) {
+  function resumeAnswer() {
+    if (video.ended || video.currentTime >= lessonEnd()) {
       phase = 'answer';
       render();
     } else playMedia('answer');
@@ -664,6 +662,11 @@
     }
     if (!freeControl && !['ready', 'answer', 'complete', 'error'].includes(phase)) return;
     if (phase === 'answer' && !actionMatches(expected, action, original)) {
+      if (!actionIndex && video.currentTime < getCue().at) {
+        if (freeControl) applyAction(action, value);
+        renderVehicle();
+        return;
+      }
       // A release-only marker can still be performed if the pedal was up at the marker.
       const raisingClutch = (action === 'clutch:press' && expected === 'clutch:half') ||
         (/^clutch:(press|half)$/.test(action) && expected === 'clutch:release');
@@ -686,18 +689,14 @@
       render();
       return;
     }
-    const wasWaiting = cueHoldsVideo(getCue());
     passed = '操作正确，继续听下一条口令。';
     actionIndex = 0;
     cueIndex += 1;
     cueOpen = false;
     cueVehicle = null;
-    if (wasWaiting) playMedia();
-    else {
-      phase = 'playing';
-      render();
-      checkVideoTime();
-    }
+    phase = 'playing';
+    render();
+    checkVideoTime();
   }
 
   function primaryAction() {
@@ -705,7 +704,7 @@
       case 'ready': startTraining(); break;
       case 'playing': case 'answer': pauseTraining(); break;
       case 'paused':
-        if (resumePhase === 'answer') resumeAnswer(getCue());
+        if (resumePhase === 'answer') resumeAnswer();
         else playMedia(resumePhase);
         break;
       case 'wrong': retryCue(); break;
