@@ -1,8 +1,8 @@
 const cachePrefix = 'ke3-simulator-shell-';
-const cacheName = `${cachePrefix}2`;
+const cacheName = `${cachePrefix}3`;
 const home = self.registration.scope;
 const shell = new Set([
-  './', './index.html', './simulator.css?v=1.0.10', './course-editor.css',
+  './', './index.html', './simulator.css?v=1.0.11', './course-editor.css',
   './cues.js', './course-storage.js', './simulator.js?v=1.0.9', './light-dial.js',
   './course-editor.js', './web-app.js', './manifest.webmanifest',
   './assets/road-poster.jpg', './assets/wheel.png', './assets/dashboard-plate.png',
