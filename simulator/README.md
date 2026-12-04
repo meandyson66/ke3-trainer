@@ -4,6 +4,10 @@
 - [Android APK 发布页](https://github.com/meandyson66/ke3-trainer/releases/latest)
 - [Windows 便携版](https://github.com/meandyson66/ke3-trainer/releases/download/windows-v1.0.9/ke3-simulator-windows-x64.zip)
 
+iPhone 上可以用 Safari 打开网页版，从「分享」选择「添加到主屏幕」，开启「作为网页 App 打开」。首次打开时联网载入应用。教学原片在线播放，也可使用本机视频或此前保存在当前应用里的路线。
+
+原生 iOS 工程在 `ios/Ke3Simulator.xcodeproj`，适用于 iOS 16.4 及以上。GitHub Actions 的 Build iOS package 可构建未签名 IPA。真机安装前需要在 Xcode 中选择自己的 Apple 开发团队并签名。
+
 网页版和 Android 11 及以上版本的 APK 均可播放在线教学原片。也可以用顶部「踩点」选择本机视频或导入练习包。APK 自带驾驶舱，可离线使用本机视频。
 
 Windows 便携版内置原片。完整解压 ZIP，双击「科目三模拟.exe」。适用于安装了 Microsoft Edge WebView2 Runtime 的 Windows 10/11 64 位电脑。

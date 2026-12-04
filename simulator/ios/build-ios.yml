@@ -1,0 +1,31 @@
+name: Build iOS package
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build unsigned iPhone app
+        shell: bash
+        run: |
+          set -euo pipefail
+          build_dir="$RUNNER_TEMP/ke3-ios"
+          xcodebuild -project simulator/ios/Ke3Simulator.xcodeproj +            -target Ke3Simulator -configuration Release -sdk iphoneos +            ARCHS=arm64 CODE_SIGNING_ALLOWED=NO CONFIGURATION_BUILD_DIR="$build_dir" build
+          app="$build_dir/Ke3Simulator.app"
+          plutil -lint "$app/Info.plist"
+          lipo -verify_arch arm64 "$app/Ke3Simulator"
+          mkdir -p "$build_dir/Payload"
+          cp -R "$app" "$build_dir/Payload/"
+          (cd "$build_dir" && zip -qry "$GITHUB_WORKSPACE/ke3-simulator-ios-unsigned.ipa" Payload)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ke3-simulator-ios-unsigned
+          path: ke3-simulator-ios-unsigned.ipa
+          if-no-files-found: error
