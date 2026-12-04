@@ -951,8 +951,12 @@
     const drive = engine && !handbrake && gear !== 'N' ? 1 - clutch : 0;
     const braking = handbrake ? 1 : brake;
     const target = (gearSpeedLimits[gear] || 0) * (.16 + throttle * .84) * drive;
-    const traction = target > speed || (drive > 0 && throttle > 0) ? (target - speed) * (.4 + throttle * .8) : -.22;
-    const nextSpeed = Math.max(0, speed + (traction * (1 - braking) - braking * (8 + speed * 2)) * dt);
+    const rollingDrag = .7 + speed * .035;
+    const engineBraking = drive * (1.2 + speed * .05);
+    const acceleration = drive > 0 && throttle > 0
+      ? (target - speed) * (.4 + throttle * .8)
+      : -(rollingDrag + engineBraking);
+    const nextSpeed = Math.max(0, speed + (acceleration * (1 - braking) - braking * (8 + speed * 2)) * dt);
     const nextRpm = engine ? Math.max(820, 820 + throttle * 3400 + nextSpeed * 19 * drive) : 0;
     vehicle.speed = nextSpeed < .06 ? 0 : nextSpeed;
     vehicle.rpm += (nextRpm - rpm) * Math.min(1, dt * 7);
