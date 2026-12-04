@@ -44,15 +44,12 @@
   const wheel = element('wheel');
   const pedals = [...document.querySelectorAll('[data-pedal]')];
   const handledPointers = new Map();
-  const controlMenu = document.querySelector('.control-menu');
-  const controlMenuButton = controlMenu?.querySelector('summary');
   let cueIndex = 0;
   let actionIndex = 0;
   let errors = 0;
   let phase = 'ready';
   let failure = '';
   let passed = '';
-  let cueOpen = false;
   let tailStarted = null;
   let tailElapsed = 0;
   let cueVehicle = null;
@@ -91,26 +88,17 @@
   }
 
   function render() {
-    const cue = getCue();
-    let title = '';
     let detail = '';
     let primary = '开始训练';
     if (phase === 'loading') {
       primary = '正在读取';
-    } else if (phase === 'playing') {
-      detail = passed;
-      primary = '暂停训练';
-    } else if (phase === 'answer') {
-      title = cue.prompt;
-      detail = cueHint(cue);
+    } else if (phase === 'playing' || phase === 'answer') {
+      if (phase === 'playing') detail = passed;
       primary = '暂停训练';
     } else if (phase === 'paused') {
-      title = cueOpen ? cue.prompt : '';
-      detail = cueOpen ? cueHint(cue) : '';
       primary = '继续训练';
     } else if (phase === 'wrong') {
-      title = cue?.prompt ?? '重试当前操作';
-      detail = `${failure} ${cue ? cueHint(cue) : ''}`;
+      detail = failure;
       primary = '重试本步';
     } else if (phase === 'complete') {
       detail = `完成 ${lesson.cues.length} 项练习，重试 ${errors} 次。`;
@@ -122,7 +110,6 @@
     sim.dataset.phase = phase;
     sim.dataset.mode = editor ? 'editor' : 'practice';
     setText('cue-status', phaseLabels[phase]);
-    setText('cue-title', title);
     setText('cue-detail', detail);
     setText('cue-progress', `${cueIndex}/${lesson?.cues?.length ?? 0}`);
     setText('error-count', `${errors}`);
@@ -132,12 +119,6 @@
     primaryButton.setAttribute('aria-label', primary);
     renderTimeline();
     renderVehicle();
-  }
-
-  function cueHint(cue) {
-    const action = actionName(cue.actions[actionIndex]);
-    if (cue.actions.length > 1) return `第 ${actionIndex + 1} 步，共 ${cue.actions.length} 步 · ${action}。`;
-    return cue.hint || `请${action}。`;
   }
 
   function renderTimeline() {
@@ -160,8 +141,6 @@
   function renderVehicle() {
     const now = performance.now();
     const flashing = now < flashUntil;
-    const expected = phase === 'answer' ? getCue()?.actions[actionIndex] : '';
-    sim.dataset.expected = expected || '';
     sim.dataset.engine = String(vehicle.engine);
     sim.dataset.lamp = flashing ? 'high' : vehicle.lamp;
     sim.dataset.baseLamp = vehicle.baseLamp;
@@ -189,18 +168,12 @@
     if (vehicle.hazard) held.add('hazard:toggle');
     if (flashing) held.add('lamp:flash');
     if (now < hornUntil) held.add('horn:press');
-    let menuHasExpected = false;
     controlButtons.forEach((button) => {
       const active = held.has(button.dataset.action);
-      const highlighted = expected && actionMatches(expected, normalize(button.dataset.action), button.dataset.action);
       button.classList.toggle('is-active', active);
-      button.classList.toggle('is-expected', Boolean(highlighted));
-      menuHasExpected ||= Boolean(highlighted && controlMenu?.contains(button));
       if (button.hasAttribute('aria-pressed')) button.setAttribute('aria-pressed', String(active));
     });
-    controlMenuButton?.classList.toggle('is-expected', menuHasExpected);
     for (const pedal of pedals) {
-      pedal.classList.toggle('is-expected', expected?.startsWith(`${pedal.dataset.pedal}:`));
       drawPedal(pedal, vehicle[pedal.dataset.pedal]);
     }
     renderMotion();
@@ -263,7 +236,6 @@
     errors = 0;
     failure = '';
     passed = '';
-    cueOpen = false;
     cueVehicle = null;
     tailStarted = null;
     tailElapsed = 0;
@@ -491,7 +463,6 @@
   }
 
   function openCue() {
-    cueOpen = true;
     cueVehicle = { ...vehicle };
     phase = 'answer';
     render();
@@ -505,7 +476,7 @@
     const end = lessonEnd();
     const atEnd = time >= end || video.ended;
     if (cue && time >= cueWindowStart(cue)) {
-      if (!cueOpen) openCue();
+      if (phase === 'playing') openCue();
       let elapsed = time;
       if (atEnd) {
         if (!video.paused) {
@@ -692,7 +663,6 @@
     passed = '操作正确，继续听下一条口令。';
     actionIndex = 0;
     cueIndex += 1;
-    cueOpen = false;
     cueVehicle = null;
     phase = 'playing';
     render();

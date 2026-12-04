@@ -61,7 +61,6 @@ svg { width: 1.25em; height: 1.25em; fill: none; stroke: currentColor; stroke-wi
 .cue-content:has(p:not(:empty)) { margin-top: 3px; padding: 2px 6px; border-inline-start: 2px solid var(--cue); }
 .cue-content p:empty { display: none; }
 .cue-content p { display: inline; margin: 0; }
-#cue-title { color: var(--text); font-weight: 780; }
 .primary-pause, .primary-retry, [data-phase="playing"] .primary-play, [data-phase="answer"] .primary-play, [data-phase="wrong"] .primary-play { display: none; }
 [data-phase="playing"] .primary-pause, [data-phase="answer"] .primary-pause, [data-phase="wrong"] .primary-retry { display: initial; }
 [data-phase="answer"] { --cue: #f7cd83; }
@@ -132,7 +131,6 @@ svg { width: 1.25em; height: 1.25em; fill: none; stroke: currentColor; stroke-wi
 .lamp-knob-grip { position: absolute; top: 14%; bottom: 14%; left: 32%; right: 32%; border: 1px solid #75858e; border-radius: 5px; background: linear-gradient(90deg,#12171b,#3d464e 36%,#28323a 60%,#101517); box-shadow: 1px 2px 3px #000a; transform: rotate(var(--lamp-angle, -48deg)); transition: transform .15s ease-out; pointer-events: none; }
 .lamp-knob-grip::before { content: ""; position: absolute; top: 3px; left: calc(50% - 1px); width: 2px; height: 8px; border-radius: 1px; background: #def5ea; box-shadow: 0 0 5px #d4f8e58c; }
 [data-light-turning] .lamp-knob-grip { transition: none; }
-.light-dial:has(.lamp-detent.is-expected) .lamp-knob { border-color: #f4bf72; }
 .beam-switches { display: grid; gap: 2px; grid-template-columns: repeat(3,minmax(0,1fr)); }
 .beam-switches .switch { min-width: 0; min-height: 28px; padding: 2px 1px; white-space: nowrap; font-size: .69rem; }
 .beam-switches [data-action="lamp:high"].is-active { color: #b6dbff; border-color: #6c9bbc; background: #284158; }
@@ -170,8 +168,6 @@ svg { width: 1.25em; height: 1.25em; fill: none; stroke: currentColor; stroke-wi
 .gear-position.is-active, .gear-position[aria-pressed="true"] { color: #baf6d3; background: #264839; box-shadow: inset 0 0 0 1px #56856c; }
 .gear-position.is-targeting { color: #111c15; background: var(--mint); text-shadow: none; }
 .gear-gate, .handbrake { touch-action: none; }
-.is-expected, .pedal.is-expected .pedal-pad { outline: 1px solid #f4bf72; outline-offset: 1px; }
-.horn.is-expected { box-shadow: inset 0 0 18px #f4bf7260; }
 #gear-neutral { grid-column: 2; }
 .gear-position[data-action="gear:2"] { grid-column: 1; }
 .parking-zone { display: grid; justify-items: center; min-width: 0; }
