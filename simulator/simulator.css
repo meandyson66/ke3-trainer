@@ -45,8 +45,8 @@ svg { width: 1.25em; height: 1.25em; fill: none; stroke: currentColor; stroke-wi
 .app[data-phase="ready"][data-source="builtin"] #lesson-video { object-fit: cover; object-position: center 56%; }
 .windshield-top { position: absolute; top: 16px; left: 22px; right: 21px; display: flex; justify-content: space-between; align-items: flex-start; gap: 9px; }
 .source-chip, .sound-button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; background: #142028de; border: 1px solid #effbff32; border-radius: 8px; color: #f5f9f9; backdrop-filter: blur(10px); }
-.source-chip { padding: 5px 9px; font-size: .76rem; font-weight: 650; }
-.source-chip svg { color: #ccebdc; }
+.source-chip { max-width: min(72%, 250px); min-height: 32px; padding: 4px 8px; font-family: inherit; font-size: .76rem; font-weight: 650; text-overflow: ellipsis; cursor: pointer; }
+[data-mode="editor"] .source-chip { visibility: hidden; }
 .sound-button { width: 40px; height: 38px; }
 .sound-button svg { width: 19px; height: 19px; }
 .sound-off, .sound-button[aria-pressed="true"] .sound-on { display: none; }
@@ -154,8 +154,8 @@ svg { width: 1.25em; height: 1.25em; fill: none; stroke: currentColor; stroke-wi
 .driver-controls h2 span { width: 9px; height: 1px; background: #80b69a; }
 .pedals { display: grid; align-items: end; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 6px; }
 .pedal { padding: 1px 0 0; min-height: 75px; background: transparent; border: 0; border-radius: 6px; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 4px; touch-action: none; user-select: none; }
-.pedal-pad { position: relative; width: min(66px, 88%); height: 44px; border-radius: 6px; border: 1px solid #828b91; background: repeating-linear-gradient(0deg, #07090b 0 3px, #596169 3px 4px, #333a41 5px 8px); box-shadow: 0 6px 4px #0009, inset 0 2px 3px #bcc9ce88, inset 0 -2px 5px #07090c; transform: translateY(calc(var(--travel, 0) * 5px)); transition: transform .1s, border-color .1s; }
-.pedal-throttle .pedal-pad { width: min(42px, 72%); height: 53px; border-radius: 6px 6px 10px 10px; transform: skew(-5deg) translateY(calc(var(--travel, 0) * 5px)); background: repeating-linear-gradient(90deg, #07090b 0 3px, #525d65 3px 4px, #333a41 5px 8px); }
+.pedal-pad { position: relative; width: min(66px, 88%); height: 44px; border-radius: 6px; border: 1px solid #828b91; background: repeating-linear-gradient(0deg, #07090b 0 3px, #596169 3px 4px, #333a41 5px 8px); box-shadow: 0 6px 4px #0009, inset 0 2px 3px #bcc9ce88, inset 0 -2px 5px #07090c; transform: translateY(calc(var(--travel, 0) * 7px)) skewX(var(--pedal-skew, 0deg)); transition: transform .1s, border-color .1s; }
+.pedal-throttle .pedal-pad { --pedal-skew: -5deg; width: min(42px, 72%); height: 53px; border-radius: 6px 6px 10px 10px; background: repeating-linear-gradient(90deg, #07090b 0 3px, #525d65 3px 4px, #333a41 5px 8px); }
 .pedal-name { color: #e1e7e8; font-size: .77rem; }
 .pedal.active .pedal-pad, .pedal.is-active .pedal-pad, .pedal.half .pedal-pad, .pedal:active .pedal-pad { border-color: #a5e5c2; box-shadow: 0 2px 3px #0008, inset 0 0 11px #83e2b69d; }
 .pedal.active .pedal-name, .pedal.is-active .pedal-name, .pedal.half .pedal-name { color: var(--mint); }

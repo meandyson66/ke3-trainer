@@ -5,7 +5,8 @@
   const storage = window.KE3CourseStorage;
   const panel = document.getElementById('course-panel');
   const toggle = document.getElementById('course-action');
-  if (!player || !storage || !panel || !toggle) return;
+  const practicePicker = document.getElementById('practice-course');
+  if (!player || !storage || !panel || !toggle || !practicePicker) return;
 
   const video = player.video;
   const builtinUrl = video.getAttribute('src');
@@ -20,6 +21,14 @@
       </div>
       <input id="course-seek" type="range" min="0" max="0" value="0" step="0.01" aria-label="视频进度">
     </div>
+    <form id="course-save-form" hidden>
+      <label for="course-name">路线名称</label>
+      <div class="course-row">
+        <input id="course-name" type="text" maxlength="80" required>
+        <button id="course-store" class="course-accent" type="submit">保存</button>
+        <button id="course-cancel-save" type="button">返回</button>
+      </div>
+    </form>
     <p id="course-status" role="status">听到口令，直接操作驾驶舱</p>
     <details id="course-tools">
       <summary>换视频与更多</summary>
@@ -37,7 +46,6 @@
         <ol id="course-cues" aria-label="踩点列表"></ol>
       </details>
       <label id="course-library" hidden>已保存课程<select id="course-saved"></select></label>
-      <label id="course-name-field" hidden>课程名称<input id="course-name" type="text" maxlength="80"></label>
     </details>`;
 
   const get = (id) => panel.querySelector(`#course-${id}`);
@@ -56,6 +64,11 @@
   const round = (value) => Math.round(value * 100) / 100;
 
   function report(message, error = false) {
+    if (panel.hidden) {
+      const notice = document.getElementById('cue-detail');
+      if (notice) notice.textContent = message;
+      return;
+    }
     const status = get('status');
     status.textContent = message;
     status.classList.toggle('has-error', error);
@@ -88,7 +101,9 @@
     const canSave = Boolean(state.draft?.cues.length) && !state.busy;
     get('save').disabled = !canSave;
     get('export').disabled = !canSave;
-    for (const id of ['choose', 'import', 'saved', 'builtin']) get(id).disabled = state.busy;
+    get('store').disabled = !canSave;
+    for (const id of ['choose', 'import', 'saved', 'builtin', 'name', 'cancel-save']) get(id).disabled = state.busy;
+    practicePicker.disabled = state.busy;
     toggle.disabled = state.busy;
   }
 
@@ -104,7 +119,7 @@
     state.lastRecorded = null;
     state.position = null;
     get('name').value = state.draft.title;
-    get('name-field').hidden = false;
+    get('save-form').hidden = true;
     syncLibrary();
     renderMarks();
   }
@@ -115,11 +130,18 @@
     saved.value = [...saved.options].some(({ value }) => value === id) ? id : '';
   }
 
+  function syncPracticePicker() {
+    const id = player.getCurrent().course?.id ?? '';
+    practicePicker.value = [...practicePicker.options].some(({ value }) => value === id) ? id : '';
+  }
+
   async function refreshLibrary() {
     const courses = await storage.list();
     get('saved').replaceChildren(new Option('选择已保存课程', ''), ...courses.map((course) => new Option(course.title, course.id)));
+    practicePicker.replaceChildren(new Option('内置路线', ''), ...courses.map((course) => new Option(course.title, course.id)));
     get('library').hidden = !courses.length;
     syncLibrary();
+    syncPracticePicker();
   }
 
   async function run(operation, message) {
@@ -258,6 +280,7 @@
   function hideEditor(restore = true) {
     if (restore) state.position = video.currentTime;
     state.lastRecorded = null;
+    get('save-form').hidden = true;
     panel.hidden = true;
     toggle.setAttribute('aria-expanded', 'false');
     if (restore) player.leaveEditor();
@@ -297,6 +320,19 @@
   toggle.setAttribute('aria-controls', panel.id);
   toggle.setAttribute('aria-expanded', 'false');
   toggle.addEventListener('click', () => panel.hidden ? openEditor() : hideEditor());
+  document.addEventListener('ke3-course-change', () => refreshLibrary().catch(() => {}));
+  practicePicker.addEventListener('change', () => {
+    const id = practicePicker.value;
+    run(async () => {
+      const project = id ? await storage.get(id) : null;
+      if (id && !project?.file) throw new Error('此路线的视频未保存，请重新导入练习包。');
+      await storage.setActive(id);
+      state.draft = null;
+      state.file = null;
+      if (project) player.useCustom(project.course, project.file);
+      else player.useBuiltin();
+    }, '正在切换路线…').finally(syncPracticePicker);
+  });
   for (const event of ['loadedmetadata', 'durationchange', 'timeupdate', 'pause', 'play', 'ended', 'error', 'emptied']) {
     video.addEventListener(event, updateVideo);
   }
@@ -338,19 +374,35 @@
     player.useBuiltin();
     hideEditor(false);
   }));
-  get('save').addEventListener('click', () => run(async () => {
+  get('save').addEventListener('click', () => {
     video.pause();
-    const { course, file } = await courseWithVideo();
-    const result = await storage.save(course, file);
-    state.mode = 'custom';
-    resetDraft(result.file, result.course.duration, result.course);
-    player.useCustom(result.course, result.file);
-    hideEditor(false);
-    if (!result.persisted) {
-      const notice = document.getElementById('cue-detail');
-      if (notice) notice.textContent = '课程已载入当前页面。本机存储不足，建议在「踩点」导出练习包。';
+    get('save-form').hidden = false;
+    get('name').focus();
+    get('name').select();
+  });
+  get('cancel-save').addEventListener('click', () => {
+    get('save-form').hidden = true;
+    get('save').focus();
+  });
+  get('save-form').addEventListener('submit', (event) => {
+    event.preventDefault();
+    if (!get('name').value.trim()) {
+      get('name').value = '';
+      get('name').reportValidity();
+      return;
     }
-  }, '正在保存课程…'));
+    run(async () => {
+      const { course, file } = await courseWithVideo();
+      const result = await storage.save(course, file);
+      state.mode = 'custom';
+      resetDraft(result.file, result.course.duration, result.course);
+      player.useCustom(result.course, result.file);
+      hideEditor(false);
+      if (!result.persisted) {
+        report('课程已载入当前页面。本机存储不足，可在「踩点」导出练习包。');
+      }
+    }, '正在保存课程…');
+  });
   get('export').addEventListener('click', () => run(async () => {
     video.pause();
     const { course, file } = await courseWithVideo();
@@ -397,4 +449,5 @@
   }, '正在打包视频与踩点…'));
 
   updateControls();
+  refreshLibrary().catch(() => {});
 })();

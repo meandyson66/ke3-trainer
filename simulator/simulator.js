@@ -301,6 +301,7 @@
     if (previousUrl) URL.revokeObjectURL(previousUrl);
     if (lesson) resetTraining();
     else { phase = 'ready'; render(); }
+    document.dispatchEvent(new Event('ke3-course-change'));
   }
 
   function useCustom(course, file) {
@@ -509,7 +510,7 @@
 
   function retryCue() {
     const cue = getCue();
-    vehicle = { ...cueVehicle, clutch: vehicle.clutch };
+    vehicle = { ...cueVehicle, clutch: vehicle.clutch, brake: vehicle.brake, throttle: vehicle.throttle };
     expireSignal(performance.now());
     actionIndex = 0;
     failure = '';
@@ -619,7 +620,7 @@
     }
     checkVideoTime();
     const expected = getCue()?.actions[actionIndex];
-    const freeControl = /^(lamp|signal|clutch):/.test(action);
+    const freeControl = /^(lamp|signal|clutch|brake|throttle):/.test(action);
     // Lifting a touch pedal always releases it, even when a mistake has frozen the lesson.
     if (passive && (phase !== 'answer' || !actionMatches(expected, action, original))) {
       const steps = getCue()?.actions ?? [];

@@ -37,7 +37,6 @@
     <symbol id="i-right" viewBox="0 0 24 24"><path d="M5 12h14m-7-7 7 7-7 7"/></symbol>
     <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
     <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3 22 20H2zm0 6v4m0 3h.01"/></symbol>
-    <symbol id="i-screen" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m10 9 5 3-5 3z"/></symbol>
     <symbol id="i-edit-cues" viewBox="0 0 24 24"><path d="M13 5H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-5m-8 1 1-4 6-6 3 3-6 6zM7 10h3m-3 5h3"/></symbol>
   </svg>
 
@@ -65,7 +64,9 @@
           <video id="lesson-video" src="https://media.githubusercontent.com/media/meandyson66/ke3-trainer/main/media/subject3.mp4" poster="assets/road-poster.jpg" preload="metadata" playsinline webkit-playsinline disablepictureinpicture aria-label="驾考科目三教学原片"></video>
         </div>
         <div class="windshield-top">
-          <span class="source-chip"><svg><use href="#i-screen"/></svg>教学原片</span>
+          <select id="practice-course" class="source-chip" aria-label="切换练习路线" title="切换练习路线">
+            <option value="">内置路线</option>
+          </select>
           <button id="mute-action" class="sound-button" type="button" title="静音 / 开启声音" aria-label="静音" aria-pressed="false"><svg class="sound-on"><use href="#i-sound"/></svg><svg class="sound-off"><use href="#i-mute"/></svg></button>
         </div>
         <div class="video-footer">
@@ -165,8 +166,8 @@
             <h2><span></span>踏板</h2>
             <div class="pedals">
               <button class="pedal pedal-clutch" type="button" data-pedal="clutch" aria-pressed="false"><span class="pedal-pad"></span><span class="pedal-name">离合</span></button>
-              <button class="pedal pedal-brake" type="button" data-pedal="brake"><span class="pedal-pad"></span><span class="pedal-name">刹车</span></button>
-              <button class="pedal pedal-throttle" type="button" data-pedal="throttle"><span class="pedal-pad"></span><span class="pedal-name">油门</span></button>
+              <button class="pedal pedal-brake" type="button" data-pedal="brake" aria-pressed="false"><span class="pedal-pad"></span><span class="pedal-name">刹车</span></button>
+              <button class="pedal pedal-throttle" type="button" data-pedal="throttle" aria-pressed="false"><span class="pedal-pad"></span><span class="pedal-name">油门</span></button>
             </div>
           </div>
           <div class="transmission-zone">
