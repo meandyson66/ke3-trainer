@@ -191,8 +191,8 @@ dialog::backdrop { background: #080b0cba; backdrop-filter: blur(4px); }
   [data-mode="editor"] .workspace { grid-template-columns: minmax(0,1fr) minmax(235px,275px); }
   #help-action span { display: none; }
 }
-@media (max-width: 740px) {
-  .app { max-width: 570px; padding: 0 max(10px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left)); }
+@media (max-width: 740px), (max-width: 920px) and (orientation: portrait) {
+  .app { max-width: none; padding: 0 max(10px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left)); }
   .app-toolbar { gap: 4px; }
   .app-status { font-size: .68rem; }
   .app-toolbar button { min-width: 34px; padding: 0 6px; font-size: .72rem; }
@@ -229,7 +229,18 @@ dialog::backdrop { background: #080b0cba; backdrop-filter: blur(4px); }
   .pedal-throttle .pedal-pad { height: 48px; }
   .steering-key .switch { min-width: 32px; min-height: 28px; }
 }
-@media (max-width: 740px) and (orientation: portrait) {
+@media (max-width: 920px) and (orientation: portrait) {
+  .app { display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; }
+  .workspace { flex: 1 0 auto; grid-template-rows: minmax(clamp(132px, 42vw, 280px), 1fr) auto; }
+  [data-mode="editor"] .workspace { grid-template-rows: auto minmax(clamp(132px, 42vw, 280px), 1fr) auto; }
+  .windshield { height: 100%; aspect-ratio: auto; }
+  .driver-controls { min-height: clamp(112px, 17dvh, 165px); }
+  .pedal-zone, .gear-zone { display: flex; flex-direction: column; }
+  .pedals, .gear-gate { flex: 1; }
+  .pedals { align-items: stretch; }
+  .pedal { justify-content: center; }
+  .pedal-pad { height: clamp(39px, 5.5dvh, 55px); }
+  .pedal-throttle .pedal-pad { height: clamp(48px, 6.5dvh, 65px); }
   .dashboard {
     display: grid;
     grid-template-columns: var(--light-controls-width) minmax(0, 1fr) 36%;
@@ -239,7 +250,7 @@ dialog::backdrop { background: #080b0cba; backdrop-filter: blur(4px); }
     padding: 2px 6px 4px;
   }
   .dashboard > :is(.instrument, .column-controls, .wheel-position, .center-console) { position: relative; inset: auto; transform: none; }
-  .instrument { grid-area: instrument; justify-self: center; width: min(calc(78% + 9px), 300px); }
+  .instrument { grid-area: instrument; justify-self: center; width: min(calc(78% + 9px), 340px); }
   .column-controls { grid-area: lights; align-self: end; width: 100%; }
   .wheel-position { grid-area: wheel; align-self: start; justify-self: center; width: min(100%, 164px); }
   .wheel-axis { aspect-ratio: 1.22; max-height: 117px; }
@@ -256,19 +267,41 @@ dialog::backdrop { background: #080b0cba; backdrop-filter: blur(4px); }
   .column-controls { left: 1%; }
   .console-buttons .switch { font-size: .61rem; }
 }
-@media (max-height: 510px) and (orientation: landscape) and (max-width: 1020px) {
-  .app { max-width: none; padding: 0 9px max(5px, env(safe-area-inset-bottom)); }
+@media (max-height: 560px) and (orientation: landscape) and (max-width: 1100px) {
+  .app { display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; max-width: none; padding: 0 max(9px, env(safe-area-inset-right)) max(5px, env(safe-area-inset-bottom)) max(9px, env(safe-area-inset-left)); }
   .app-toolbar button { min-height: 32px; }
-  .workspace, [data-mode="editor"] .workspace { grid-template-columns: minmax(0, 1.03fr) minmax(0, 1fr); gap: 7px; }
+  .workspace, [data-mode="editor"] .workspace { flex: 1 0 auto; grid-template-columns: minmax(0, 1.03fr) minmax(0, 1fr); gap: 7px; align-items: stretch; }
   .workspace { grid-template-areas: "window cockpit"; }
   [data-mode="editor"] .workspace { grid-template-areas: "window cockpit" "editor cockpit"; }
-  .windshield { max-height: none; height: clamp(132px, 52vh, 254px); aspect-ratio: auto; }
-  .dashboard { height: clamp(190px, 49vh, 215px); }
-  .instrument { top: 2px; left: auto; right: 2%; width: min(300px, calc(96% - var(--light-controls-width) - 7px)); padding: 5px; transform: none; }
+  .windshield { max-height: none; min-height: 132px; aspect-ratio: auto; }
+  .cockpit { display: grid; grid-template-rows: minmax(0, 1fr) auto; align-self: stretch; }
+  .dashboard {
+    --light-controls-width: clamp(84px, 25%, 126px);
+    display: grid;
+    grid-template-columns: var(--light-controls-width) minmax(0, 1fr) 35%;
+    grid-template-areas: "lights instrument instrument" "lights wheel console";
+    align-content: space-between;
+    gap: 4px;
+    height: auto;
+    min-height: 167px;
+    padding: 4px;
+  }
+  .dashboard > :is(.instrument, .column-controls, .wheel-position, .center-console) { position: relative; inset: auto; transform: none; }
+  .instrument { grid-area: instrument; justify-self: center; width: min(100%, 300px); padding: 4px; }
   .instrument-box { grid-template-columns: minmax(0,1fr) minmax(47px,.52fr) minmax(0,1fr); }
   .gauge > svg { max-height: 79px; }
   .cluster-indicator { width: 15px; height: 15px; }
-  .center-console { top: auto; bottom: 4px; }
+  .column-controls { grid-area: lights; align-self: end; width: 100%; }
+  .wheel-position { grid-area: wheel; align-self: end; justify-self: center; width: min(100%, 190px); }
+  .center-console { grid-area: console; align-self: end; width: 100%; gap: 4px; }
+  .vents { height: 20px; }
+  .console-buttons .switch { min-height: 34px; font-size: .65rem; }
+  .console-secondary .switch { min-height: 25px; font-size: .63rem; }
+  .pedal-zone, .transmission-zone { padding: 4px 6px 5px; }
+  .driver-controls h2 { margin-bottom: 2px; font-size: .68rem; }
+  .pedal, .handbrake, .gear-gate { min-height: 64px; }
+  .pedal-pad { height: 34px; }
+  .pedal-throttle .pedal-pad { height: 41px; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .001ms !important; transition-duration: .001ms !important; }
